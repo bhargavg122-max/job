@@ -1,8 +1,13 @@
 import {Component} from 'react'
-import Cookies from 'js-cookie'
 import Loader from 'react-loader-spinner'
+import Cookies from 'js-cookie'
+import {BsFillBriefcaseFill, BsStarFill} from 'react-icons/bs'
+import {BiLinkExternal} from 'react-icons/bi'
+import {MdLocationOn} from 'react-icons/md'
+
 import Header from '../Header'
 import SimilarJobItem from '../SimilarJobItem'
+import SkillsCard from '../SkillsCard'
 
 const apiStatusConstants = {
   initial: 'INITIAL',
@@ -13,32 +18,73 @@ const apiStatusConstants = {
 
 class JobItemDetails extends Component {
   state = {
-    jobDetails: {},
-    similarJobs: [],
+    jobData: {},
+    similarJobsData: [],
     apiStatus: apiStatusConstants.initial,
   }
 
   componentDidMount() {
-    this.getJobDetails()
+    this.getJobData()
   }
 
-  getJobDetails = async () => {
-    this.setState({apiStatus: apiStatusConstants.inProgress})
-    const jwtToken = Cookies.get('jwt_token')
-    const {match} = this.props
-    const {id} = match.params
+  getFormattedSimilarData = data => ({
+    companyLogoUrl: data.company_logo_url,
+    employmentType: data.employment_type,
+    id: data.id,
+    jobDescription: data.job_description,
+    location: data.location,
+    rating: data.rating,
+    title: data.title,
+  })
 
-    const response = await fetch(`https://apis.ccbp.in/jobs/${id}`, {
+  getFormattedData = data => ({
+    companyLogoUrl: data.company_logo_url,
+    companyWebsiteUrl: data.company_website_url,
+    employmentType: data.employment_type,
+    id: data.id,
+    jobDescription: data.job_description,
+    lifeAtCompany: {
+      description: data.life_at_company.description,
+      imageUrl: data.life_at_company.image_url,
+    },
+    location: data.location,
+    rating: data.rating,
+    title: data.title,
+    packagePerAnnum: data.package_per_annum,
+    skills: data.skills.map(eachSkill => ({
+      imageUrl: eachSkill.image_url,
+      name: eachSkill.name,
+    })),
+  })
+
+  getJobData = async () => {
+    this.setState({apiStatus: apiStatusConstants.inProgress})
+    const {match} = this.props
+    const {params} = match
+    const {id} = params
+
+    const jwtToken = Cookies.get('jwt_token')
+    const url = `https://apis.ccbp.in/jobs/${id}`
+    const options = {
       headers: {
         Authorization: `Bearer ${jwtToken}`,
       },
-    })
+      method: 'GET',
+    }
 
-    if (response.ok) {
+    const response = await fetch(url, options)
+    if (response.ok === true) {
       const data = await response.json()
+      console.log(data)
+      const updatedData = this.getFormattedData(data.job_details)
+      const updatedSimilarJobsData = data.similar_jobs.map(eachSimilarJob =>
+        this.getFormattedSimilarData(eachSimilarJob),
+      )
+      console.log(updatedData)
+      console.log(updatedSimilarJobsData)
       this.setState({
-        jobDetails: data.job_details,
-        similarJobs: data.similar_jobs,
+        jobData: updatedData,
+        similarJobsData: updatedSimilarJobsData,
         apiStatus: apiStatusConstants.success,
       })
     } else {
@@ -46,109 +92,153 @@ class JobItemDetails extends Component {
     }
   }
 
-  renderLoader = () => (
-    <div data-testid="loader">
-      <Loader type="ThreeDots" />
-    </div>
-  )
-
-  renderFailureView = () => (
-    <div>
-      <img
-        src="https://assets.ccbp.in/frontend/react-js/failure-img.png"
-        alt="failure view"
-      />
-      <h1>Oops! Something Went Wrong</h1>
-      <p>We cannot seem to find the page you are looking for</p>
-      <button type="button" onClick={this.getJobDetails}>
-        Retry
-      </button>
-    </div>
-  )
-
-  renderSuccessView = () => {
-    const {jobDetails, similarJobs} = this.state
-    const {
-      company_logo_url,
-      title,
-      rating,
-      location,
-      employment_type,
-      package_per_annum,
-      job_description,
-      company_website_url,
-      skills,
-      life_at_company,
-    } = jobDetails
-
+  renderFailureView = () => {
+    const {match} = this.props
+    const {params} = match
+    const {id} = params
     return (
-      <>
-        <Header />
+      <div className="job-item-error-view-container">
+        <img
+          src="https://assets.ccbp.in/frontend/react-js/failure-img.png"
+          alt="failure view"
+          className="job-item-failure-img"
+        />
+        <h1 className="job-item-failure-heading-text">
+          Oops! Something Went Wrong
+        </h1>
+        <p className="job-item-failure-description">
+          We cannot seem to find the page you are looking for
+        </p>
 
-        <div>
-          <img
-            src={company_logo_url}
-            alt="job details company logo"
-          />
-          <h1>{title}</h1>
-          <p>{rating}</p>
-          <p>{location}</p>
-          <p>{employment_type}</p>
-          <p>{package_per_annum}</p>
-
-          <h1>Description</h1>
-          <p>{job_description}</p>
-          <a href={company_website_url} target="_blank" rel="noreferrer">
-            Visit
-          </a>
-
-          <h1>Description</h1>
-          <h1>Description</h1>
-          <h1>Description</h1>
-
-          <h1>Skills</h1>
-          <ul>
-            {skills.map(each => (
-              <li key={each.name}>
-                <img src={each.image_url} alt={each.name} />
-                <p>{each.name}</p>
-              </li>
-            ))}
-          </ul>
-
-          <h1>Life at Company</h1>
-          <p>{life_at_company.description}</p>
-          <img
-            src={life_at_company.image_url}
-            alt="life at company"
-          />
-
-          <h1>Similar Jobs</h1>
-          <ul>
-            {similarJobs.map(each => (
-              <SimilarJobItem key={each.id} jobDetails={each} />
-            ))}
-          </ul>
-        </div>
-      </>
+        <button
+          type="button"
+          id="button"
+          className="job-item-failure-button"
+          onClick={this.getJobData}
+        >
+          Retry
+        </button>
+      </div>
     )
   }
 
-  render() {
+  renderLoadingView = () => (
+    <div className="job-item-loader-container" data-testid="loader">
+      <Loader type="ThreeDots" color="#ffffff" height="50" width="50" />
+    </div>
+  )
+
+  renderJobDetailsView = () => {
+    const {jobData, similarJobsData} = this.state
+    const {
+      companyLogoUrl,
+      companyWebsiteUrl,
+      employmentType,
+      jobDescription,
+      location,
+      packagePerAnnum,
+      rating,
+      title,
+      lifeAtCompany,
+      skills,
+    } = jobData
+    const {description, imageUrl} = lifeAtCompany
+    return (
+      <div className="job-details-view-container">
+        <div className="job-item">
+          <div className="job-title-location-container">
+            <div className="logo-title-container">
+              <img
+                src={companyLogoUrl}
+                alt="job details company logo"
+                className="comapany-logo"
+              />
+              <div className="title-rating-container">
+                <h1 className="title-heading">{title}</h1>
+                <div className="rating-container">
+                  <BsStarFill className="rating-icon" />
+                  <p className="rating-heading">{rating}</p>
+                </div>
+              </div>
+            </div>
+            <div className="location-package-container">
+              <div className="location-employee-container">
+                <div className="location-container">
+                  <MdLocationOn className="location-icon" />
+                  <p className="location-heading">{location}</p>
+                </div>
+                <div className="employee-type-container">
+                  <BsFillBriefcaseFill className="brief-case-icon" />
+                  <p className="employee-type-heading">{employmentType}</p>
+                </div>
+              </div>
+              <p className="package-heading">{packagePerAnnum}</p>
+            </div>
+          </div>
+          <hr className="line" />
+          <div className="description-visit-container">
+            <h1 className="description-heading">Description</h1>
+            <div className="visit-container">
+              <a href={companyWebsiteUrl} className="visit-heading">
+                Visit
+              </a>
+              <BiLinkExternal className="visit-icon" />
+            </div>
+          </div>
+          <p className="description-text">{jobDescription}</p>
+          <h1 className="skills-heading">Skills</h1>
+          <ul className="skills-list-container">
+            {skills.map(eachSkill => (
+              <SkillsCard skillDetails={eachSkill} key={eachSkill.name} />
+            ))}
+          </ul>
+          <h1 className="life-at-company-heading">Life at Company</h1>
+          <div className="life-at-company-description-image-container">
+            <p className="life-at-company-description">{description}</p>
+            <img
+              src={imageUrl}
+              alt="life at company"
+              className="life-at-company-image"
+            />
+          </div>
+        </div>
+        <h1 className="similar-jobs-heading">Similar Jobs</h1>
+        <ul className="similar-jobs-list">
+          {similarJobsData.map(eachSimilarJob => (
+            <SimilarJobItem
+              jobDetails={eachSimilarJob}
+              key={eachSimilarJob.id}
+            />
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  renderJobDetails = () => {
     const {apiStatus} = this.state
 
     switch (apiStatus) {
-      case apiStatusConstants.inProgress:
-        return this.renderLoader()
       case apiStatusConstants.success:
-        return this.renderSuccessView()
+        return this.renderJobDetailsView()
       case apiStatusConstants.failure:
         return this.renderFailureView()
+      case apiStatusConstants.inProgress:
+        return this.renderLoadingView()
       default:
         return null
     }
   }
+
+  render() {
+    return (
+      <>
+        <Header />
+        <div className="job-item-details-container">
+          {this.renderJobDetails()}
+        </div>
+      </>
+    )
+  }
 }
-
 export default JobItemDetails
-

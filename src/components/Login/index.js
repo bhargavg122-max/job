@@ -1,32 +1,42 @@
 import {Component} from 'react'
-import Cookies from 'js-cookie'
 import {Redirect} from 'react-router-dom'
+import Cookies from 'js-cookie'
 
 class Login extends Component {
-  state = {username: '', password: '', errorMsg: '', showError: false}
+  state = {username: '', password: '', showSubmitError: false, errorMsg: ''}
+
+  onChangeUsername = event => {
+    this.setState({username: event.target.value})
+  }
+
+  onChangePassword = event => {
+    this.setState({password: event.target.value})
+  }
 
   onSubmitSuccess = jwtToken => {
-    Cookies.set('jwt_token', jwtToken, {expires: 30})
     const {history} = this.props
+    Cookies.set('jwt_token', jwtToken, {
+      expires: 30,
+    })
     history.replace('/')
   }
 
   onSubmitFailure = errorMsg => {
-    this.setState({showError: true, errorMsg})
+    this.setState({errorMsg, showSubmitError: true})
   }
 
   submitForm = async event => {
     event.preventDefault()
     const {username, password} = this.state
-
-    const response = await fetch('https://apis.ccbp.in/login', {
+    const userDetails = {username, password}
+    const apiUrl = 'https://apis.ccbp.in/login'
+    const options = {
       method: 'POST',
-      body: JSON.stringify({username, password}),
-    })
-
+      body: JSON.stringify(userDetails),
+    }
+    const response = await fetch(apiUrl, options)
     const data = await response.json()
-
-    if (response.ok) {
+    if (response.ok === true) {
       this.onSubmitSuccess(data.jwt_token)
     } else {
       this.onSubmitFailure(data.error_msg)
@@ -34,42 +44,52 @@ class Login extends Component {
   }
 
   render() {
-    const {username, password, showError, errorMsg} = this.state
-    const jwtToken = Cookies.get('jwt_token')
-
-    if (jwtToken !== undefined) {
+    const {username, password, showSubmitError, errorMsg} = this.state
+    const token = Cookies.get('jwt_token')
+    if (token !== undefined) {
       return <Redirect to="/" />
     }
-
     return (
-      <form onSubmit={this.submitForm}>
-        <img
-          src="https://assets.ccbp.in/frontend/react-js/logo-img.png"
-          alt="website logo"
-        />
-
-        <label htmlFor="username">USERNAME</label>
-        <input
-          id="username"
-          type="text"
-          value={username}
-          onChange={e => this.setState({username: e.target.value})}
-        />
-
-        <label htmlFor="password">PASSWORD</label>
-        <input
-          id="password"
-          type="password"
-          value={password}
-          onChange={e => this.setState({password: e.target.value})}
-        />
-
-        <button type="submit">Login</button>
-        {showError && <p>{errorMsg}</p>}
-      </form>
+      <div className="login-container">
+        <form className="form-container" onSubmit={this.submitForm}>
+          <img
+            src="https://assets.ccbp.in/frontend/react-js/logo-img.png"
+            className="login-website-logo"
+            alt="website logo"
+          />
+          <div className="input-container">
+            <label className="input-label" htmlFor="username">
+              USERNAME
+            </label>
+            <input
+              type="text"
+              id="username"
+              value={username}
+              className="username-input-field"
+              onChange={this.onChangeUsername}
+              placeholder="Username"
+            />
+          </div>
+          <div className="input-container">
+            <label className="input-label" htmlFor="password">
+              PASSWORD
+            </label>
+            <input
+              type="password"
+              id="password"
+              value={password}
+              className="password-input-field"
+              onChange={this.onChangePassword}
+              placeholder="Password"
+            />
+          </div>
+          <button type="submit" className="login-button">
+            Login
+          </button>
+          {showSubmitError && <p className="error-message">*{errorMsg}</p>}
+        </form>
+      </div>
     )
   }
 }
-
 export default Login
-

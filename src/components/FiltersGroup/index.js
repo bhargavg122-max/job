@@ -3,38 +3,49 @@ const FiltersGroup = ({
   salaryRangesList,
   changeEmploymentType,
   changeSalaryRange,
-}) => (
-  <div>
-    <h1>Type of Employment</h1>
-    <ul>
-      {employmentTypesList.map(each => (
-        <li key={each.employmentTypeId}>
-          <input
-            type="checkbox"
-            id={each.employmentTypeId}
-            onChange={() => changeEmploymentType(each.employmentTypeId)}
-          />
-          <label htmlFor={each.employmentTypeId}>{each.label}</label>
-        </li>
-      ))}
-    </ul>
+}) => {
+  const onChangeEmployment = event => {
+    changeEmploymentType(event.target.value)
+  }
 
-    <h1>Salary Range</h1>
-    <ul>
-      {salaryRangesList.map(each => (
-        <li key={each.salaryRangeId}>
-          <input
-            type="radio"
-            name="salary"
-            id={each.salaryRangeId}
-            onChange={() => changeSalaryRange(each.salaryRangeId)}
-          />
-          <label htmlFor={each.salaryRangeId}>{each.label}</label>
-        </li>
-      ))}
-    </ul>
-  </div>
-)
+  const onChangeSalary = event => {
+    changeSalaryRange(event.target.value)
+  }
+
+  return (
+    <div>
+      <h1>Type of Employment</h1>
+      <ul>
+        {employmentTypesList.map(each => (
+          <li key={each.employmentTypeId}>
+            <input
+              type="checkbox"
+              id={each.employmentTypeId}
+              value={each.employmentTypeId}
+              onChange={onChangeEmployment}
+            />
+            <label htmlFor={each.employmentTypeId}>{each.label}</label>
+          </li>
+        ))}
+      </ul>
+
+      <h1>Salary Range</h1>
+      <ul>
+        {salaryRangesList.map(each => (
+          <li key={each.salaryRangeId}>
+            <input
+              type="radio"
+              name="salary"
+              id={each.salaryRangeId}
+              value={each.salaryRangeId}
+              onChange={onChangeSalary}
+            />
+            <label htmlFor={each.salaryRangeId}>{each.label}</label>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 export default FiltersGroup
-
